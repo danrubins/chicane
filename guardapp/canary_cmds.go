@@ -18,6 +18,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/manifold-security/chicane/internal/secretfile"
 	"github.com/manifold-security/chicane/processor"
 )
 
@@ -200,7 +201,11 @@ func (c *genLuresCmd) Run(opts *Options) error {
 		}
 		salt := c.Salt
 		if salt == "" {
-			salt = os.Getenv("EXTPROC_HASH_SALT")
+			value, readErr := secretfile.Read("EXTPROC_HASH_SALT")
+			if readErr != nil {
+				return readErr
+			}
+			salt = value
 		}
 		pack, err = processor.GenerateLurePack(pol, processor.LurePackOptions{
 			BaseURL:          c.BaseURL,
@@ -282,7 +287,11 @@ func (c *genCanariesCmd) Run(opts *Options) error {
 	}
 	secret := strings.TrimSpace(c.Secret)
 	if secret == "" {
-		secret = strings.TrimSpace(os.Getenv("EXTPROC_HASH_SALT"))
+		value, readErr := secretfile.Read("EXTPROC_HASH_SALT")
+		if readErr != nil {
+			return readErr
+		}
+		secret = strings.TrimSpace(value)
 	}
 	if len(c.AccessLog) == 0 && len(c.RealPath) == 0 {
 		return errors.New("specify at least one --access-log or --real-path")
@@ -596,9 +605,13 @@ func (c *exportIntelCmd) Run(opts *Options) error {
 		}
 		body = formatted
 	} else {
-		token := strings.TrimSpace(os.Getenv("EXTPROC_ADMIN_TOKEN"))
+		value, readErr := secretfile.Read("EXTPROC_ADMIN_TOKEN")
+		if readErr != nil {
+			return readErr
+		}
+		token := strings.TrimSpace(value)
 		if token == "" {
-			return errors.New("EXTPROC_ADMIN_TOKEN environment variable is required to query /_extproc/intel")
+			return errors.New("EXTPROC_ADMIN_TOKEN or EXTPROC_ADMIN_TOKEN_FILE is required to query /_extproc/intel")
 		}
 		base, err := url.Parse(strings.TrimSpace(c.AdminURL))
 		if err != nil || (base.Scheme != "http" && base.Scheme != "https") || base.Hostname() == "" {

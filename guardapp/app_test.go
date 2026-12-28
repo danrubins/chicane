@@ -150,6 +150,19 @@ func TestRunVersionAndKongSubcommands(t *testing.T) {
 		is.Equal(http.StatusOK, recOK.Code)
 		is.Contains(recOK.Body.String(), `"armed_count"`)
 
+		path := filepath.Join(t.TempDir(), "admin-token")
+		must.NoError(os.WriteFile(path, []byte("file-admin-secret-token-0123456789"), 0o600))
+		t.Setenv("EXTPROC_ADMIN_TOKEN", "")
+		t.Setenv("EXTPROC_ADMIN_TOKEN_FILE", path)
+		lis3, srv3, _, _, err := newAdminAndHealthServers(&config.Config{AdminAddr: "127.0.0.1:0"}, router, &ready, slog.New(slog.DiscardHandler))
+		must.NoError(err)
+		t.Cleanup(func() { _ = srv3.Close(); _ = lis3.Close() })
+		fileRequest := httptest.NewRequest(http.MethodGet, "/_extproc/canaries", nil)
+		fileRequest.Header.Set("Authorization", "Bearer file-admin-secret-token-0123456789")
+		fileResponse := httptest.NewRecorder()
+		srv3.Handler.ServeHTTP(fileResponse, fileRequest)
+		is.Equal(http.StatusOK, fileResponse.Code)
+
 		var covOut bytes.Buffer
 		must.NoError((&auditCoverageCmd{MinPercent: 100, Path: "../policies/attacker_lab.yaml"}).Run(&Options{Stdout: &covOut}))
 		must.ErrorContains((&auditCoverageCmd{MinPercent: 101, Path: "../policies/attacker_lab.yaml"}).Run(&Options{Stdout: &covOut}), "0..100")

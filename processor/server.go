@@ -28,6 +28,7 @@ import (
 	extprocv3 "github.com/envoyproxy/go-control-plane/envoy/service/ext_proc/v3"
 	typev3 "github.com/envoyproxy/go-control-plane/envoy/type/v3"
 	"github.com/hashicorp/golang-lru/v2/simplelru"
+	"github.com/manifold-security/chicane/internal/secretfile"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/expfmt"
 	"golang.org/x/time/rate"
@@ -144,7 +145,11 @@ func ParseMode(raw string) (Mode, error) {
 // EXTPROC_KYA_POLICY_KEYS) so signing secrets are never committed to policy files or images.
 // All application crypto is symmetric HMAC-SHA256 + CSPRNG (zero elliptic-curve crypto).
 func ApplyEnvSecrets(p *PolicySubset, mode Mode, logger *slog.Logger) error {
-	if salt := strings.TrimSpace(os.Getenv("EXTPROC_HASH_SALT")); salt != "" {
+	salt, err := secretfile.Read("EXTPROC_HASH_SALT")
+	if err != nil {
+		return err
+	}
+	if salt = strings.TrimSpace(salt); salt != "" {
 		p.Session.HashSalt = salt
 		p.Session.hashSaltEphemeral = false
 	}

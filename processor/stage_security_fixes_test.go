@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -473,6 +474,20 @@ func TestApplyEnvSecretsRejectsKYASecretLeadingOrTrailingWhitespace(t *testing.T
 	require.NoError(t, ApplyEnvSecrets(pol, ModeShadow, slog.New(slog.DiscardHandler)))
 	assert.Equal(t, "kya-global-secret-at-least-32-chars!!", pol.KYAKeys["global-key"])
 	assert.Equal(t, "kya-scoped-secret-at-least-32-chars!!", pol.KYAKeys["scoped-key"])
+}
+
+func TestApplyEnvSecretsReadsHashSaltFile(t *testing.T) {
+	t.Setenv("EXTPROC_HASH_SALT", "")
+	path := t.TempDir() + "/salt"
+	const salt = "test-file-salt-at-least-thirty-two-characters-long"
+	require.NoError(t, os.WriteFile(path, []byte(salt), 0o600))
+	t.Setenv("EXTPROC_HASH_SALT_FILE", path)
+	pol := newStageFixTestPolicy(t, true)
+	pol.Session.HashSalt = ""
+	require.NoError(t, ApplyEnvSecrets(pol, ModeShadow, slog.New(slog.DiscardHandler)))
+	assert.Equal(t, salt, pol.Session.HashSalt)
+	t.Setenv("EXTPROC_HASH_SALT", salt)
+	require.ErrorContains(t, ApplyEnvSecrets(pol, ModeShadow, nil), "cannot both be set")
 }
 
 type pacingCaptureEvaluator struct {
