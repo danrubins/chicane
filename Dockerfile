@@ -10,6 +10,7 @@ RUN go mod download
 COPY cmd/ ./cmd/
 COPY config/ ./config/
 COPY guardapp/ ./guardapp/
+COPY internal/ ./internal/
 COPY observability/ ./observability/
 COPY processor/ ./processor/
 COPY proxy/ ./proxy/
