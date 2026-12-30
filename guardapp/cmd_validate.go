@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/manifold-security/chicane/config"
+	"github.com/manifold-security/chicane/internal/secretfile"
 	"github.com/manifold-security/chicane/processor"
 )
 
@@ -90,7 +91,11 @@ func (c *validatePolicyCmd) Run(opts *Options) error {
 	if err != nil {
 		return err
 	}
-	envSalt := strings.TrimSpace(os.Getenv("EXTPROC_HASH_SALT"))
+	envSalt, err := secretfile.Read("EXTPROC_HASH_SALT")
+	if err != nil {
+		return err
+	}
+	envSalt = strings.TrimSpace(envSalt)
 	for _, pol := range policies {
 		effSalt := pol.Session.HashSalt
 		if envSalt != "" {

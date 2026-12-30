@@ -155,7 +155,7 @@ func ApplyEnvSecrets(p *PolicySubset, mode Mode, logger *slog.Logger) error {
 	}
 	if p.Session.HashSalt == "" {
 		if mode != ModeObserve {
-			return fmt.Errorf("EXTPROC_HASH_SALT is required in %s mode", mode)
+			return fmt.Errorf("EXTPROC_HASH_SALT or EXTPROC_HASH_SALT_FILE is required in %s mode", mode)
 		}
 		p.Session.HashSalt = rand.Text()
 		p.Session.hashSaltEphemeral = true
@@ -163,7 +163,7 @@ func ApplyEnvSecrets(p *PolicySubset, mode Mode, logger *slog.Logger) error {
 			logger.Warn("EXTPROC_HASH_SALT unset in observe mode; generated ephemeral per-pod salt")
 		}
 	} else if mode != ModeObserve && len(p.Session.HashSalt) < minActiveSaltLen {
-		return fmt.Errorf("EXTPROC_HASH_SALT must be at least %d characters in %s mode", minActiveSaltLen, mode)
+		return fmt.Errorf("EXTPROC_HASH_SALT or EXTPROC_HASH_SALT_FILE must contain at least %d characters in %s mode", minActiveSaltLen, mode)
 	}
 	if err := ValidateWeakSigningSecretAgainstSalt(p, p.Session.HashSalt); err != nil {
 		return err

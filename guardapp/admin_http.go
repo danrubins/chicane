@@ -105,7 +105,7 @@ func newAdminAndHealthServers(
 		if adminToken == "" {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusForbidden)
-			_, _ = fmt.Fprintf(w, `{"error":%q,"message":"Set EXTPROC_ADMIN_TOKEN to authorize %s."}`, disabledCode, endpointPath)
+			_, _ = fmt.Fprintf(w, `{"error":%q,"message":"Set EXTPROC_ADMIN_TOKEN or EXTPROC_ADMIN_TOKEN_FILE to authorize %s."}`, disabledCode, endpointPath)
 			return false
 		}
 		authz := strings.TrimSpace(r.Header.Get("Authorization"))

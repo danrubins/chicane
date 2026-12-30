@@ -71,7 +71,7 @@ Entity-graph replication writes to versioned `eg2:` / `eginf2:` / `eg2:base:` So
 | `EXTPROC_ALLOW_UNVERIFIED_ORIGIN_PROOF` | Non-CDN dev environments only | Explicit opt-out (`true`) allowing `/_chicane/proof` minting when `cloudfront_origin_verify_header` is set without `EXTPROC_ORIGIN_VERIFY_SECRET` (rejected if `EXTPROC_ORIGIN_VERIFY_SECRET` is also set) |
 | `EXTPROC_ORIGIN_VERIFY_SECRET_PREVIOUS` | Optional during secret rotation | Minimum 32-char previous CloudFront origin-verify secret accepted alongside `EXTPROC_ORIGIN_VERIFY_SECRET` for zero-downtime rotation (roll pods after updating the Secret, switch CloudFront, then roll pods again after retiring `_PREVIOUS`) |
 
-For the hash salt and admin token, `EXTPROC_HASH_SALT_FILE` and `EXTPROC_ADMIN_TOKEN_FILE` may instead point to absolute paths containing a single secret value. Set either the value or its `_FILE` path, never both. Files must be regular, nonempty, at most 16 KiB, and contain no newline or NUL. Mount them read-only from protected storage; the file path, rather than the secret value, appears in container environment metadata.
+For the hash salt and admin token, `EXTPROC_HASH_SALT_FILE` and `EXTPROC_ADMIN_TOKEN_FILE` may instead point to absolute paths containing a single secret value. Set either the value or its `_FILE` path, never both. Files must be regular, nonempty, at most 16 KiB, and contain no newline, NUL, or leading or trailing whitespace. Write files without a trailing newline, for example with `printf '%s' "$SECRET" > /protected/secret`. Mount them read-only from protected storage; the file path, rather than the secret value, appears in container environment metadata.
 
 ### Envoy gRPC (`serve`) and standalone proxy (`proxy`)
 

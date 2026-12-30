@@ -531,6 +531,16 @@ decoys:
 		out.Reset()
 		must.NoError(Run([]string{"validate-policy", polPath}, &out, Options{}))
 		is.Contains(out.String(), `OK: policy "weak-jwt-salt-collision"`)
+
+		saltPath := filepath.Join(t.TempDir(), "salt")
+		must.NoError(os.WriteFile(saltPath, []byte("collide-with-env-salt-secret-0123"), 0o600))
+		t.Setenv("EXTPROC_HASH_SALT", "")
+		t.Setenv("EXTPROC_HASH_SALT_FILE", saltPath)
+		out.Reset()
+		must.ErrorContains(Run([]string{"validate-policy", polPath}, &out, Options{}), "weak_signing_secret")
+		t.Setenv("EXTPROC_HASH_SALT", "distinct-strong-env-salt-0123456789abcdef")
+		out.Reset()
+		must.ErrorContains(Run([]string{"validate-policy", polPath}, &out, Options{}), "cannot both be set")
 	})
 
 	t.Run("gen-lures --format web emits provenance-tagged robots, HTML, and 403-hop snippets", func(t *testing.T) {
