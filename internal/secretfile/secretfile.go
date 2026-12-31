@@ -26,7 +26,8 @@ func Read(name string) (string, error) {
 	if !filepath.IsAbs(path) {
 		return "", fmt.Errorf("%s_FILE must be an absolute path", name)
 	}
-	info, err := os.Stat(path)
+	path = filepath.Clean(path)
+	info, err := os.Stat(path) //nolint:gosec // G703: operator-configured absolute secret file path from *_FILE env var
 	if err != nil {
 		return "", fmt.Errorf("stat %s_FILE: %w", name, err)
 	}
@@ -35,7 +36,7 @@ func Read(name string) (string, error) {
 	}
 	// A path can change after Stat. O_NONBLOCK also keeps a swapped-in FIFO
 	// from hanging startup before the descriptor's type is checked below.
-	file, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	file, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0) //nolint:gosec // G703: operator-configured absolute secret file path from *_FILE env var
 	if err != nil {
 		return "", fmt.Errorf("open %s_FILE: %w", name, err)
 	}
